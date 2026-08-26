@@ -1,188 +1,93 @@
 import { useEffect, useState } from "react";
-import NoteForm from "./NoteForm";
-import NoteCard from "./NoteCard";
-
-const categories = ["General", "Work", "Personal", "Ideas"];
 
 function NotesApp() {
-  const [notes, setNotes] = useState(() => {
-    const savedNotes = localStorage.getItem("minorProjectNotes");
-    return savedNotes ? JSON.parse(savedNotes) : [];
-  });
+  const [notes, setNotes] = useState("");
+  const [savedNote, setSavedNote] = useState("");
 
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("All");
-  const [showForm, setShowForm] = useState(false);
-  const [editingNote, setEditingNote] = useState(null);
-
+  // Load saved notes when the app starts
   useEffect(() => {
-    localStorage.setItem("minorProjectNotes", JSON.stringify(notes));
-  }, [notes]);
+    const savedNotes = localStorage.getItem("dailyTaskNotes");
 
-  const createNote = (noteData) => {
-    const newNote = {
-      id: Date.now(),
-      ...noteData,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
+    if (savedNotes) {
+      setNotes(savedNotes);
+      setSavedNote(savedNotes);
+    }
+  }, []);
 
-    setNotes((prev) => [newNote, ...prev]);
-    setShowForm(false);
+  // Save notes
+  const saveNotes = () => {
+    if (!notes.trim()) {
+      alert("Please write something before saving.");
+      return;
+    }
+
+    localStorage.setItem("dailyTaskNotes", notes);
+    setSavedNote(notes);
+
+    alert("Notes saved successfully!");
   };
 
-  const updateNote = (updatedData) => {
-    setNotes((prev) =>
-      prev.map((note) =>
-        note.id === editingNote.id
-          ? {
-              ...note,
-              ...updatedData,
-              updatedAt: new Date().toISOString(),
-            }
-          : note
-      )
-    );
+  // Clear notes
+  const clearNotes = () => {
+    setNotes("");
+    setSavedNote("");
 
-    setEditingNote(null);
-    setShowForm(false);
-  };
-
-  const deleteNote = (id) => {
-    setNotes((prev) => prev.filter((note) => note.id !== id));
-  };
-
-  const filteredNotes = notes.filter((note) => {
-    const matchesSearch =
-      note.title.toLowerCase().includes(search.toLowerCase()) ||
-      note.content.toLowerCase().includes(search.toLowerCase());
-
-    const matchesCategory =
-      category === "All" || note.category === category;
-
-    return matchesSearch && matchesCategory;
-  });
-
-  const openEdit = (note) => {
-    setEditingNote(note);
-    setShowForm(true);
-  };
-
-  const openCreate = () => {
-    setEditingNote(null);
-    setShowForm(true);
+    localStorage.removeItem("dailyTaskNotes");
   };
 
   return (
-    <section className="page-content notes-page">
+    <div className="notes-container">
 
-      {/* Search and New Note */}
-      <div className="notes-toolbar">
-        <div className="search-box">
-          <span>⌕</span>
+      {/* Header */}
+      <div className="notes-header">
+        <h2>Notes</h2>
+        <p>Write down your important thoughts and reminders.</p>
+      </div>
 
-          <input
-            type="text"
-            placeholder="Search notes..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+      {/* Notes Input */}
+      <textarea
+        value={notes}
+        onChange={(e) => setNotes(e.target.value)}
+        placeholder="Write your notes here..."
+      />
+
+      {/* Buttons */}
+      <div className="notes-actions">
+
+        <button
+          className="save-notes-btn"
+          onClick={saveNotes}
+        >
+          Save Notes
+        </button>
+
+        <button
+          className="clear-notes-btn"
+          onClick={clearNotes}
+        >
+          Clear
+        </button>
+
+      </div>
+
+      {/* Saved Notes */}
+      {savedNote && (
+        <div className="saved-notes">
+
+          <h3>Saved Notes</h3>
+
+          <div className="saved-note-content">
+            {savedNote.split("\n").map((line, index) => (
+              <p key={index}>
+                {line || "\u00A0"}
+              </p>
+            ))}
+          </div>
+
         </div>
-
-        <button
-          className="primary-button"
-          onClick={openCreate}
-        >
-          + &nbsp;New Note
-        </button>
-      </div>
-
-      {/* Categories */}
-      <div className="category-list">
-
-        <button
-          className={
-            category === "All"
-              ? "category active"
-              : "category"
-          }
-          onClick={() => setCategory("All")}
-        >
-          All <small>{notes.length}</small>
-        </button>
-
-        {categories.map((item) => {
-          const count = notes.filter(
-            (note) => note.category === item
-          ).length;
-
-          return (
-            <button
-              key={item}
-              className={
-                category === item
-                  ? "category active"
-                  : "category"
-              }
-              onClick={() => setCategory(item)}
-            >
-              {item} <small>{count}</small>
-            </button>
-          );
-        })}
-
-      </div>
-
-      {/* Note Form */}
-      {showForm && (
-        <NoteForm
-          categories={categories}
-          initialNote={editingNote}
-          onSave={
-            editingNote
-              ? updateNote
-              : createNote
-          }
-          onCancel={() => {
-            setShowForm(false);
-            setEditingNote(null);
-          }}
-        />
       )}
 
-      {/* Notes */}
-      <div className="notes-grid">
-
-        {filteredNotes.length === 0 ? (
-          <div className="notes-empty">
-
-            <div className="empty-icon">
-              ◇
-            </div>
-
-            <h3>No notes yet</h3>
-
-            <p>
-              {search
-                ? "No notes match your search."
-                : "Create your first note!"}
-            </p>
-
-          </div>
-        ) : (
-          filteredNotes.map((note) => (
-            <NoteCard
-              key={note.id}
-              note={note}
-              onEdit={openEdit}
-              onDelete={deleteNote}
-            />
-          ))
-        )}
-
-      </div>
-
-    </section>
+    </div>
   );
 }
 
